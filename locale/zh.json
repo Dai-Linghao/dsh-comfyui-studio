@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "ComfyUI Studio",
+    "description": "非官方社区分支。在左侧栏或会话浮窗管理工作流、资产和任务队列。需自行配置 ComfyUI 服务，不可与原版同时启用。"
+  }
+}

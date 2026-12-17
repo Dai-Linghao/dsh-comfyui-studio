@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "ComfyUI Studio",
+    "description": "Independent fork for managing workflows, assets and jobs from the sidebar or chat. Requires your own ComfyUI server. Do not enable alongside upstream."
+  }
+}
