@@ -26,7 +26,7 @@ import { mountComfyUIRoutes } from './routes.js'
 import { mountComfyUIProxy } from './proxy.js'
 import { createHostHint, detectLanOrigin } from './host-hint.js'
 
-export const name = 'dsh-comfyui'
+export const name = 'dsh-comfyui-studio'
 export { Config }
 
 /**

@@ -1,7 +1,11 @@
 {
-  "name": "dsh-comfyui",
-  "version": "0.5.5-studio.1",
+  "name": "dsh-comfyui-studio",
+  "version": "0.6.0",
   "private": true,
+  "repository": { "type": "git", "url": "git+https://github.com/Dai-Linghao/dsh-comfyui-studio.git" },
+  "homepage": "https://github.com/Dai-Linghao/dsh-comfyui-studio",
+  "bugs": { "url": "https://github.com/Dai-Linghao/dsh-comfyui-studio/issues" },
+  "contributors": ["dsh-comfyui contributors", "Dai-Linghao (Studio maintainer)"],
   "description": "ComfyUI Studio — an independent fork of dsh-comfyui for DeepSeek Harness. / 非官方社区分支：管理 ComfyUI 工作流、素材和队列。",
   "type": "module",
   "main": "lib/index.js",
@@ -36,6 +40,7 @@
     "test:host-compat": "node scripts/test-host-compat.mjs",
     "test": "node scripts/run-tests.mjs",
     "check": "npm run typecheck && npm run build && npm test",
+    "release": "npm run check && node scripts/release.mjs",
     "prepack": "npm run check"
   },
   "keywords": [
@@ -53,7 +58,7 @@
     "dsh": ">=0.1.2-alpha.4 <0.3.0-0 || >=0.3.0-rc.2 <=0.3.0"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "3.18.4",
+    "@deepseek-ai/schemastery": "3.20.1",
     "fflate": "0.8.3"
   },
   "peerDependencies": {
@@ -61,10 +66,11 @@
     "@deepseek-ai/dsh-settings": "^0.1.2-alpha.4 || ^0.1.5-alpha.1 || ^0.1.6-alpha.1 || ^0.1.7-alpha.1 || ^0.2.0-alpha.1 || ^0.2.1-alpha.1 || >=0.3.0-rc.2 <=0.3.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.0.1",
-    "@deepseek-ai/dsh-settings": "0.2.1-rc.2",
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/dsh-settings": "0.3.0-rc.3",
     "@types/node": "24.13.3",
     "@types/react": "18.3.31",
+    "esbuild": "0.28.2",
     "react": "18.3.1",
     "tsdown": "0.22.14",
     "typescript": "5.9.3"

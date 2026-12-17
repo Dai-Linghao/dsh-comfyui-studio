@@ -16,7 +16,7 @@ export const zh = {
   geClearHistory: '清空整个 ComfyUI 服务的历史记录？此操作影响所有会话，不会删除磁盘图片。',
   geExists: '同名文件已经存在，请换个名称。', geSaveFirst: '请先保存当前文件。', geExpand: '展开编辑器', geRestore: '还原大小',
   // settings page
-  settingsTitle: 'ComfyUI',
+  settingsTitle: 'ComfyUI Studio',
   settingsDesc: '连接你的 ComfyUI 服务器，让 Agent 直接生成与处理图像、视频。',
   baseUrl: '服务器地址',
   baseUrlHint: 'ComfyUI 的 HTTP 地址（默认 http://127.0.0.1:8188）。',
@@ -70,7 +70,7 @@ export const zh = {
   cardStep: '步数 {value}/{max}',
   cardInReply: '结果图见对话回复，文件：',
   // panel shell
-  panelTitle: 'ComfyUI 面板',
+  panelTitle: 'ComfyUI Studio',
   panelReset: '复位位置与大小',
   close: '关闭',
   lbPrev: '上一张',
@@ -346,7 +346,7 @@ export const en = {
   geClearHistory: 'Clear ComfyUI history for all sessions? Files on disk are not deleted.',
   geExists: 'File already exists. Choose a different name.', geSaveFirst: 'Save the current file first.', geExpand: 'Expand editor', geRestore: 'Restore size',
   // settings page
-  settingsTitle: 'ComfyUI',
+  settingsTitle: 'ComfyUI Studio',
   settingsDesc: 'Connect your ComfyUI server so the agent can generate and process images and videos directly.',
   baseUrl: 'Server URL',
   baseUrlHint: 'ComfyUI HTTP address (default http://127.0.0.1:8188).',
@@ -400,7 +400,7 @@ export const en = {
   cardStep: 'Step {value}/{max}',
   cardInReply: 'Results are shown in the reply. Files:',
   // panel shell
-  panelTitle: 'ComfyUI Panel',
+  panelTitle: 'ComfyUI Studio',
   panelReset: 'Reset position & size',
   close: 'Close',
   lbPrev: 'Previous image',

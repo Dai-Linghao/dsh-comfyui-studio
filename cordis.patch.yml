@@ -1,4 +1,4 @@
-# dsh-comfyui bundle patch: inserts the plugin into a profile's layer stack.
+# Preserve the upstream settings row for migration. Never enable both bundles.
 - insert:
     - id: comfyui
-      name: 'dsh-comfyui'
+      name: 'dsh-comfyui-studio'

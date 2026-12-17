@@ -973,7 +973,7 @@ function workflowDefinition(runtime: ComfyUIRuntime, ctx: Context): ToolDefiniti
               if (workflow.extracted) {
                 lines.push(`- ${workflow.name} — 已提取 ${workflow.derived.length} 个运行工作流：${workflow.derived.map((d) => `${d.name}(${d.libraryId})`).join('、')}`)
               } else {
-                lines.push(`- ${workflow.name} — 未提取：如需运行，请转告用户先在 ComfyUI 面板里“提取”它（可选择整体/按分量/主流程）`)
+                lines.push(`- ${workflow.name} — 未提取：如需运行，请转告用户先在 ComfyUI Studio 里“提取”它（可选择整体/按分量/主流程）`)
               }
             }
           }

@@ -1,37 +1,58 @@
-# ComfyUI Studio for DeepSeek Harness
+<p align="center"><img src="./icon.svg" width="76" height="76" alt="ComfyUI Studio"></p>
+<h1 align="center">ComfyUI Studio</h1>
+<p align="center">在 DeepSeek Harness 里调节点、看作品、管队列，不用先开一个对话。</p>
+<p align="center"><a href="https://github.com/Dai-Linghao/dsh-comfyui-studio/releases/latest"><strong>下载免编译版</strong></a> · <a href="README.en.md">English</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="https://github.com/Dai-Linghao/dsh-comfyui-studio/issues">反馈问题</a></p>
 
-中文 · [English](README.en.md)
+## 安装：下载哪个文件？
 
-`dsh-comfyui-studio` 是基于 [fandc520/dsh-comfyui](https://github.com/fandc520/dsh-comfyui) 0.5.5 的独立社区分支，并非 ComfyUI、DeepSeek 或原作者的官方发行版。保留技术包名 `dsh-comfyui`、工具名和数据格式，**请勿与原版同时安装或启用**。本仓库未发布到原作者的 npm 包名下。
+打开 [GitHub Releases](https://github.com/Dai-Linghao/dsh-comfyui-studio/releases)，在 **Assets** 里选择。若未看到发行版，请先按文末方式从源码构建。
 
-## 使用
+| 文件 | 用途 |
+| --- | --- |
+| **`dsh-comfyui-studio-版本号.zip`** | **推荐**。已编译，内含插件运行依赖，解压后添加本地目录。 |
+| `dsh-comfyui-studio-版本号.tgz` | 同一插件的 npm 格式压缩包。适合支持 tarball 的安装器。 |
+| `SHA256SUMS.txt` | 核对本次发布的两个文件。Windows 可用 `Get-FileHash 文件名`。 |
+| `Source code` / `Code → Download ZIP` | 开发源码，不能直接当成上面的安装包。 |
 
-- 在左侧栏打开 **ComfyUI 面板**，无需创建对话。对话顶部的同名按钮仍可打开浮窗。服务离线时可查看本地工作流和已配置的磁盘资产；面板会自动重连，也可手动重试。
-- 搜索工作流，先**另存副本**再试改。API 工作流以自动布局显示节点，可拖动、缩放、搜索、调整属性并同步已开放的参数。在线时可为已有输入切换同类型来源。保留原参数编辑器和高级 JSON 编辑。
-- 这是 **API 工作流调整工具**，不是完整的 ComfyUI 画布。不能任意新建节点；布局不写入执行图。ComfyUI 画布需要先提取为可执行工作流。
-- 可导入、导出带技能包的预设，浏览资产和队列。让助手先列出工作流再运行；多项请求可用 `run_batch`（每批 1–100 条）。仓库不包含模型、个人工作流、私有规划器或用户技能包。
+**已有原版或旧版？** 先备份设置、工作流和技能包，再从 DSH 插件管理器移除旧插件。Studio 从 0.6.0 起使用新包名 `dsh-comfyui-studio`，仍沿用 `comfyui` 配置项、工具名、路由、数据目录和预设格式。**不能和 `dsh-comfyui` 同时启用**。旧配置若绑定了原包名，请在安装后重新确认服务器与目录。
 
-## 从源码安装
+1. 将命名 ZIP 解压到长期保留的目录。打开 DSH **插件 → 添加插件**，选择包含 `package.json` 和 `cordis.patch.yml` 的那一层，而不是 ZIP 或外层下载目录。安装后不要移动或删除该目录。若版本提示需要重启，请按 DSH 提示处理。
+2. 在 **设置 → ComfyUI Studio** 保存服务地址（默认 `http://127.0.0.1:8188`），点「测试已保存地址」。如果 DSH 在远程机器或容器中，`127.0.0.1` 指的是 **DSH 后端所在环境**。
+3. 在左侧栏打开 **ComfyUI Studio → 工作流 → 导入 JSON**，选择 ComfyUI 导出的 **API 格式**。也可展开「ComfyUI 端保存」，从已保存的画布中提取可运行部分。
+4. 如需查看本地资产，在设置中填写 DSH 可读取的**输出目录绝对路径** `outputDir`。它不是安装目录 `comfyuiDirs`。留空时不扫描也不删除资产。
 
-使用 Node.js 22.19+（22.x）或 24.11+、npm 以及 DSH 桌面或 Web 版。建议使用 DSH `0.3.0-rc.3`；清单允许的其他版本未全部实测。生成内容需要自行准备 ComfyUI 服务、模型和节点。
+推荐 DSH `0.3.0-rc.3`，并非所有声明兼容的版本都经过实机验证。插件不包含 ComfyUI、模型、自定义节点、个人工作流、私人规划器或技能包。使用预编译版不需要自己运行 npm 或 TypeScript 编译器。
 
-1. 下载本分支源码并解压至长期保留的独立目录。在包含 `package.json` 的目录执行：
+## 第一次试用
 
-   ```sh
-   npm install
-   npm run check
-   ```
+**工作流 → 节点编辑 → 选择 KSampler → 改步数 → 另存副本**。这会保存一个独立的工作流，不提交生成任务，也不复制原技能包。重新打开副本核对默认值，再按需要运行。
 
-   `check` 会检查类型、构建前后端，并运行离线测试。修改代码后重新执行。维护者可用 `npm pack --dry-run --ignore-scripts` 在构建成功后核对发行内容。
-2. 如已有同名插件，先备份 DSH 配置、工作流和技能包，并从插件管理器移除旧版。打开 DSH 的「插件 → 添加插件」，选择已构建的目录。若使用目录链接，安装后不要移动或删除该目录。
-3. 在「设置 → ComfyUI」确认服务地址（默认 `http://127.0.0.1:8188`）并测试连接。资产功能需要明确设置 DSH 可访问的**绝对输出目录** `outputDir`，留空即关闭。`comfyuiDirs` 是安装路径，不能替代输出目录。
+| 场景 | Studio 提供什么 |
+| --- | --- |
+| 集中管理或边聊边看 | 左侧栏宽版工作台和会话浮窗共用工作流库。离线时仍可看本地内容，连接恢复后自动加载远程数据。 |
+| 不想逐行改 JSON | 节点画布支持搜索、拖动、缩放、上游定位和撤销。在线时可读取模型选项、切换已有输入的同类型来源。已绑定参数的默认值同步更新。 |
+| 管理预设和素材 | 可按标签、名称和描述查找工作流，导入导出带技能包的预设，按文件夹预览完整图片、跨页选择。 |
+| 批量任务 | 在对话中先让助手列出工作流，再按需运行。`run_batch` 每批 1–100 项；可在队列查看状态。 |
 
-## 数据与安全
+这是 API 工作流编辑器，不是完整原生画布。不能任意新增节点，拖动位置不写入执行图。草稿只保留在当前窗口内存中，刷新前请保存。高级 JSON 与「可调参数」仍可使用；运行时显式参数优先于已绑定默认值。
 
-- 默认数据目录为 `$DSH_HOME/data/dsh-comfyui`（未设置时在 `~/.dsh/data/dsh-comfyui`），此分支与原版可能共用同一份数据。资产删除会**永久删除真实文件**，请先备份。
-- 仅连接可信服务器；远程使用 HTTPS。通过 DSH 凭据或环境变量提供密钥（默认 `COMFYUI_API_KEY`），不要把凭据放入网址。工作流、提示词及上传的素材可能发往所选服务器；模型可能看到服务器地址、本机目录、文件名、工具输出和技能内容。
-- 导出的预设可能包含完整工作流、默认参数、提示词和所附技能包的全部文件。分享前检查并脱敏；不要直接运行陌生预设中的脚本或按其要求提供秘密信息。
+## 数据、隐私和安全
 
-## 许可
+- 默认数据目录 `$DSH_HOME/data/dsh-comfyui`，未设置时为 `~/.dsh/data/dsh-comfyui`。**删除资产会永久删除真实文件**。清空队列或历史影响同一服务的其他会话。
+- 仅连接可信服务；远程使用 HTTPS。通过 DSH 凭据或环境变量（默认 `COMFYUI_API_KEY`）提供密钥，不要把凭据写进网址。工作流、提示词和上传素材可能发往所选服务；模型可能看到服务器地址、路径、文件名、工具输出和技能内容。
+- 分享预设前检查完整工作流、默认提示词和所有附带文件。不要执行陌生预设中的脚本。反馈问题时请遮盖凭据、私人路径和图片。
 
-沿用 [MIT 许可证](LICENSE)，保留 Copyright (c) 2026 dsh-comfyui contributors。此分支使用独立绘制的图标，不包含上游截图或品牌素材。第三方模型、节点和用户导入内容遵循各自许可。
+## 从源码构建
+
+使用 Node.js 24 LTS（至少 24.11）、npm 11，在仓库根目录运行：
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+检查通过后可将已构建的项目目录添加到 DSH。制作安装包用 `npm run release`，详见[维护与发布](RELEASING.md)。
+
+## 来源与许可
+
+由 [Dai-Linghao](https://github.com/Dai-Linghao) 维护，基于 [fandc520/dsh-comfyui](https://github.com/fandc520/dsh-comfyui) 0.5.5 的独立社区分支，非 DeepSeek、ComfyUI 或原作者官方版本。沿用 [MIT](LICENSE)，保留 Copyright (c) 2026 dsh-comfyui contributors。发行包附第三方许可。模型、节点和用户导入内容遵循各自许可。

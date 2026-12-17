@@ -18,6 +18,14 @@
 !/scripts/
 /scripts/*
 !/scripts/run-tests.mjs
+!/scripts/release.mjs
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/release.yml
+!/CHANGELOG.md
+!/RELEASING.md
 !/scripts/test-*.mjs
 !/src/
 /src/*

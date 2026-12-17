@@ -1,37 +1,54 @@
-# ComfyUI Studio for DeepSeek Harness
+<p align="center"><img src="./icon.svg" width="76" height="76" alt="ComfyUI Studio"></p>
+<h1 align="center">ComfyUI Studio</h1>
+<p align="center">Edit nodes, browse outputs and manage jobs inside DeepSeek Harness, with or without a chat.</p>
+<p align="center"><a href="https://github.com/Dai-Linghao/dsh-comfyui-studio/releases/latest"><strong>Download a prebuilt release</strong></a> · <a href="README.md">中文</a> · <a href="CHANGELOG.md">Changes</a> · <a href="https://github.com/Dai-Linghao/dsh-comfyui-studio/issues">Report an issue</a></p>
 
-[中文](README.md) · English
+## Which download do I need?
 
-`dsh-comfyui-studio` is an independent community fork of [fandc520/dsh-comfyui](https://github.com/fandc520/dsh-comfyui) 0.5.5. It is not an official release by DeepSeek, ComfyUI or the upstream author. It retains the `dsh-comfyui` package name, tools and data format. **Do not install or enable both versions together.** Installing the upstream npm package does not install Studio.
+Open [GitHub Releases](https://github.com/Dai-Linghao/dsh-comfyui-studio/releases) and look under **Assets**. If no release is listed yet, use the source instructions below.
 
-## Features
+| Asset | Purpose |
+| --- | --- |
+| **`dsh-comfyui-studio-VERSION.zip`** | **Recommended.** Prebuilt, with plugin runtime dependencies bundled. Extract and add the folder. |
+| `dsh-comfyui-studio-VERSION.tgz` | The same plugin in npm tarball format for compatible installers. |
+| `SHA256SUMS.txt` | Checksums for these two downloads. On Windows, use `Get-FileHash filename`. |
+| `Source code` / `Code → Download ZIP` | Developer source, not a ready-to-install plugin. |
 
-- Open **ComfyUI Panel** in the sidebar without a conversation, or use the floating panel in a chat. Browse local workflows and configured disk assets while offline. The panel reconnects automatically and also offers a manual retry.
-- Find a workflow and **save a copy** before experimenting. Browse auto-arranged API nodes, drag, zoom, search, edit properties and keep exposed parameters in sync. When connected, switch an existing input to a compatible source of the same type. The parameter editor and advanced JSON editor remain available.
-- This is an **API workflow editor**, not the full ComfyUI canvas. It cannot create arbitrary nodes. Visual layout is not written to the execution graph. Extract saved ComfyUI canvases into executable workflows first.
-- Import or export presets with skills, browse assets and monitor jobs. Ask the agent to list workflows before running one. `run_batch` supports 1–100 plans per batch. No models, personal workflows, private planner or user skill packs are included.
+**Migrating from upstream or a previous build?** Back up your settings, workflows and skills first, then remove the old plugin in DSH. Since 0.6.0 the package name is `dsh-comfyui-studio`. It keeps the `comfyui` settings row, tools, routes, storage directory and preset format. **Do not enable both Studio and `dsh-comfyui`.** Recheck server and directory settings if the old configuration specified the previous package name.
 
-## Build and install
+1. Extract the named ZIP to a permanent location. Choose **Plugins → Add plugin** in DSH and select the directory containing `package.json` and `cordis.patch.yml`, not the ZIP or its parent folder. Do not move or remove a linked directory. Restart only if prompted by DSH.
+2. In **Settings → ComfyUI Studio**, save the server URL (default `http://127.0.0.1:8188`) and choose **Test saved address**. For a container or remote installation, localhost is relative to the DSH backend.
+3. From **ComfyUI Studio → Workflows**, import an **API-format** workflow exported by ComfyUI, or extract a runnable graph from a canvas saved on the server.
+4. For local assets, configure an absolute output directory (`outputDir`) readable by DSH. Installation paths (`comfyuiDirs`) do not replace it. Leaving it blank disables asset scanning and deletion.
 
-Use Node.js 22.19+ on the 22.x line or 24.11+, npm and DeepSeek Harness Desktop or Web. DSH `0.3.0-rc.3` is recommended; not every version permitted by the manifest has been tested. Generation requires your own ComfyUI server, models and nodes.
+Recommended DSH: `0.3.0-rc.3`. Not every version accepted by the manifest has been tested on a real installation. Prebuilt releases need no manual npm install or compilation. Bring your own server, models, custom nodes and workflows. No personal planner, private library or skills are bundled.
 
-1. Download this fork to a dedicated permanent directory. In the directory containing `package.json`, run:
+## Try it without generating an image
 
-   ```sh
-   npm install
-   npm run check
-   ```
+Open **Edit nodes**, select KSampler, change the step count and **Save a copy**. Reopen the copy and check the default before running. Saving a copy neither starts a job nor copies a skill pack.
 
-   `check` validates types, builds both halves and runs offline tests. Repeat after edits. Maintainers can inspect the built package with `npm pack --dry-run --ignore-scripts`.
-2. If an existing plugin uses the same package name, back up its configuration, workflows and skill packs before removing it in the plugin manager. In DSH, choose **Plugins → Add plugin** and select the built directory. Keep the directory in place for linked installations.
-3. Under **Settings → ComfyUI**, test the server URL (default `http://127.0.0.1:8188`). Set `outputDir` to the absolute path of the output directory accessible to DSH. Leaving it blank disables asset operations; `comfyuiDirs` lists installation directories, not output roots.
+- **Sidebar and floating panel:** browse local content offline, reconnect automatically, and use the same library while chatting.
+- **API canvas:** search, drag, zoom, locate sources, undo and edit bound defaults. Live metadata provides model options and compatible sources for existing input links. This is not a full ComfyUI canvas: adding arbitrary nodes is unsupported and positions are not persisted. Save before reloading the window. Advanced JSON and parameter editors remain available. Explicit run parameters take precedence over defaults.
+- **Library and assets:** search descriptions and tags, transfer presets with skills, browse folders and select images across pages.
+- **Jobs:** ask the agent to list workflows first, run single jobs or submit 1–100 plans with `run_batch`, then monitor the queue.
 
 ## Privacy and safety
 
-- The default store is `$DSH_HOME/data/dsh-comfyui`, falling back to `~/.dsh/data/dsh-comfyui`. Upstream and Studio may share this store. **Deleting an asset permanently deletes the actual file.** Back it up first.
-- Use only trusted servers and HTTPS for remote endpoints. Use DSH credentials or an environment variable (default `COMFYUI_API_KEY`), never credentials in URLs. Workflows, prompts and uploads may reach your chosen server. The model may receive the server address, local paths, filenames, tool results and skill contents.
-- Presets can include the full workflow, default parameters, prompts and every file in an attached skill pack. Review and sanitize before sharing. Do not run untrusted scripts or provide secrets at a preset’s request.
+- Storage defaults to `$DSH_HOME/data/dsh-comfyui`, falling back to `~/.dsh/data/dsh-comfyui`. **Asset deletion permanently removes actual files.** Clearing a queue or history affects other sessions using that server.
+- Use only trusted servers and HTTPS for remote endpoints. Use DSH credentials or an environment variable (default `COMFYUI_API_KEY`), not URL credentials. Workflows, prompts and uploads may reach the selected server. Models may see server URLs, local paths, filenames, tool results and skills.
+- Review presets before sharing: they may include default prompts and every file in an attached skill pack. Never run untrusted scripts. Redact secrets and private content in issue reports.
 
-## License
+## Build from source
 
-[MIT](LICENSE), retaining Copyright (c) 2026 dsh-comfyui contributors. Studio uses original icons and does not ship upstream screenshots or brand artwork. Third-party nodes, models and imported files remain subject to their respective licenses.
+Use Node.js 24 LTS (24.11 or later) and npm 11. From the repository root:
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+Add the built directory in DSH. To build distribution archives use `npm run release` (requires system `tar`). See [release instructions](RELEASING.md).
+
+## Credits and license
+
+Maintained by [Dai-Linghao](https://github.com/Dai-Linghao). Independent community fork of [fandc520/dsh-comfyui](https://github.com/fandc520/dsh-comfyui) 0.5.5, not an official release by DeepSeek, ComfyUI or the upstream author. [MIT](LICENSE), retaining Copyright (c) 2026 dsh-comfyui contributors. Releases include third-party notices. Models, nodes and imported content retain their own licenses.

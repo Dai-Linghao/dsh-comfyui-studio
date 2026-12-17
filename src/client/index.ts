@@ -12,7 +12,7 @@ import { ComfyUIIcon, ComfyUITrigger, type ComfyUITriggerProps } from './trigger
 import { injectStyles } from './styles.ts'
 import { installInlineMedia } from './inline-media.ts'
 
-export const name = 'dsh-comfyui'
+export const name = 'dsh-comfyui-studio'
 export const inject = ['slots', 'layout']
 
 interface SlotsService {
@@ -54,7 +54,7 @@ export function apply(ctx: ComfyUIClientContext): void {
   ))
 
   // The sidebar owns selection, keyboard handling, pinning and the collapsed tooltip.
-  const panelId = 'dsh-comfyui'
+  const panelId = name
   ctx.slots.inject('main', () => ctx.slots.register(
     { name: 'main', key: panelId },
     () => h(ComfyUIPanel, { t, onBack: () => ctx.layout.selectPanel(null) }),
