@@ -12,10 +12,11 @@ import { unzipSync, zipSync } from 'fflate'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const json = path => JSON.parse(readFileSync(path, 'utf8'))
 const pkg = json(join(root, 'package.json'))
-assert.equal(pkg.name, 'dsh-comfyui-studio')
+const distribution = 'dsh-comfyui-studio'
+assert.equal(pkg.name, `@dai-linghao/${distribution}`)
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
 if (process.env.GITHUB_REF_TYPE === 'tag') assert.equal(process.env.GITHUB_REF_NAME, `v${pkg.version}`)
-const base = `${pkg.name}-${pkg.version}`
+const base = `${distribution}-${pkg.version}`
 const output = join(root, 'release', `v${pkg.version}`)
 const tmp = mkdtempSync(join(tmpdir(), 'studio-release-'))
 const stage = join(tmp, 'stage')
@@ -63,12 +64,14 @@ try {
   writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
   files.push('lib/index.js', 'package.json', 'THIRD-PARTY-NOTICES.txt')
   const zip = `${base}.zip`, tgz = `${base}.tgz`
-  const contents = Object.fromEntries(files.sort().map(file => [`${pkg.name}/${file}`, readFileSync(join(stage, file))]))
+  const contents = Object.fromEntries(files.sort().map(file => [`${distribution}/${file}`, readFileSync(join(stage, file))]))
   writeFileSync(join(tmp, zip), zipSync(contents, { level: 9, mtime: new Date(2026, 0, 1) }))
   assert(process.env.npm_execpath, 'Use npm run release')
   run(process.execPath, [process.env.npm_execpath, 'pack', '--ignore-scripts', '--offline', '--cache', join(tmp, 'npm-cache'), '--pack-destination', tmp], stage)
+  // npm prefixes a scoped tarball with the owner. Keep the existing GitHub asset names stable.
+  copyFileSync(join(tmp, `dai-linghao-${tgz}`), join(tmp, tgz))
   // Verify both real archives outside the checkout, without relying on its node_modules.
-  for (const [file, folder] of [[zip, pkg.name], [tgz, 'package']]) {
+  for (const [file, folder] of [[zip, distribution], [tgz, 'package']]) {
     const check = join(tmp, `test-${folder}`)
     mkdirSync(check)
     if (file === zip) {

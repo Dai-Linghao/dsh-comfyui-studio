@@ -16,6 +16,7 @@ import { MAX_IMPORT_BYTES, analyzeImportPackage, applyImportPackage, buildExport
 import { spawn } from 'node:child_process'
 import { OutputError } from './output.js'
 import { nodeMetadata } from './node-metadata.js'
+import { mountStudioRoutes } from './studio-routes.js'
 
 /** One selectable item in the load-area picker. */
 interface LoadAreaFile {
@@ -166,7 +167,7 @@ export function mountComfyUIRoutes(ctx: Context, runtime: ComfyUIRuntime): (() =
     }
   }
 
-  const disposers: Array<() => void> = []
+  const disposers: Array<() => void> = [mountStudioRoutes(webServer, runtime)]
 
   // Browser self-report: the index.html tap injects a one-line fetch that
   // fires on every page load, so the host hint learns the origin the browser

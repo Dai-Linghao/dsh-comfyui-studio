@@ -1,6 +1,6 @@
 {
-  "name": "dsh-comfyui-studio",
-  "version": "0.6.0",
+  "name": "@dai-linghao/dsh-comfyui-studio",
+  "version": "0.7.0",
   "private": true,
   "repository": { "type": "git", "url": "git+https://github.com/Dai-Linghao/dsh-comfyui-studio.git" },
   "homepage": "https://github.com/Dai-Linghao/dsh-comfyui-studio",

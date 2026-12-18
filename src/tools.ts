@@ -314,7 +314,8 @@ function jobFailed(jobs: JobsService, message: string): JobOutcome {
 /** The job status line for one prompt: sampler progress once the WebSocket reports any. */
 function progressLine(progress: RunProgress | undefined): string {
   if (progress === undefined || progress.max <= 0) return 'waiting for ComfyUI'
-  const node = progress.node !== null ? ` (node ${progress.node})` : ''
+  const id = progress.nodeId ?? progress.node
+  const node = id !== null ? ` (node ${id})` : ''
   return `step ${progress.value}/${progress.max}${node}`
 }
 

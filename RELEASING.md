@@ -4,7 +4,7 @@
 
 ## 验证候选版本（不公开）
 
-1. 使用 Node.js 24 LTS（至少 24.11）、npm 11 和系统 `tar`。提交前检查 `git status`。修改版本用 `npm version 0.6.1 --no-git-tag-version`（示例），同步更新 `CHANGELOG.md`。不要手改锁文件。
+1. 使用 Node.js 24 LTS（至少 24.11）、npm 11 和系统 `tar`。提交前检查 `git status`。修改版本用 `npm version 0.7.1 --no-git-tag-version`（示例），同步更新 `CHANGELOG.md`。不要手改锁文件。安装标识使用 `@dai-linghao/dsh-comfyui-studio`，保持 `private: true`，不向 npm 发布。
 2. 在干净的工作副本运行：
 
    ```sh
@@ -21,8 +21,8 @@
 确认版本、修改内容、发布权限及目标仓库后，在已推送的目标提交执行：
 
 ```sh
-git tag -a v0.6.0 -m "ComfyUI Studio 0.6.0"
-git push origin v0.6.0
+git tag -a v0.7.0 -m "ComfyUI Studio 0.7.0"
+git push origin v0.7.0
 ```
 
 仅推送与清单版本完全一致的 `vX.Y.Z` 标签才会创建公开 Release。发布 job 不拉取或执行项目代码，仅下载同次构建附件并调用 `gh release create`。无需提供个人令牌；仓库必须允许 Actions 及发布 job 获得 `contents: write`。不要在普通分支推送时自动打标签。若版本已发布，不覆盖用户已下载的包；修复后递增版本。

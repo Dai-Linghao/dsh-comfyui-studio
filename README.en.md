@@ -14,7 +14,9 @@ Open [GitHub Releases](https://github.com/Dai-Linghao/dsh-comfyui-studio/release
 | `SHA256SUMS.txt` | Checksums for these two downloads. On Windows, use `Get-FileHash filename`. |
 | `Source code` / `Code → Download ZIP` | Developer source, not a ready-to-install plugin. |
 
-**Migrating from upstream or a previous build?** Back up your settings, workflows and skills first, then remove the old plugin in DSH. Since 0.6.0 the package name is `dsh-comfyui-studio`. It keeps the `comfyui` settings row, tools, routes, storage directory and preset format. **Do not enable both Studio and `dsh-comfyui`.** Recheck server and directory settings if the old configuration specified the previous package name.
+**Check the source.** Starting with 0.7.0 the plugin ID is `@dai-linghao/dsh-comfyui-studio`. This project distributes via GitHub Releases, not npm. **The unscoped npm name `dsh-comfyui-studio` refers to another project.** Check the owner and installation source before removing a similarly named plugin.
+
+**Migrating?** Back up settings, workflows and skills. Remove this project's previous version or upstream `dsh-comfyui` in DSH first. Never enable both: they share the `comfyui` settings row, tools, routes, storage and preset format. Recheck server and directory settings if they referenced an old package name. Do not erase your data directory.
 
 1. Extract the named ZIP to a permanent location. Choose **Plugins → Add plugin** in DSH and select the directory containing `package.json` and `cordis.patch.yml`, not the ZIP or its parent folder. Do not move or remove a linked directory. Restart only if prompted by DSH.
 2. In **Settings → ComfyUI Studio**, save the server URL (default `http://127.0.0.1:8188`) and choose **Test saved address**. For a container or remote installation, localhost is relative to the DSH backend.
@@ -23,9 +25,15 @@ Open [GitHub Releases](https://github.com/Dai-Linghao/dsh-comfyui-studio/release
 
 Recommended DSH: `0.3.0-rc.3`. Not every version accepted by the manifest has been tested on a real installation. Prebuilt releases need no manual npm install or compilation. Bring your own server, models, custom nodes and workflows. No personal planner, private library or skills are bundled.
 
-## Try it without generating an image
+## Experiment without changing the workflow
 
-Open **Edit nodes**, select KSampler, change the step count and **Save a copy**. Reopen the copy and check the default before running. Saving a copy neither starts a job nor copies a skill pack.
+1. In **Create** select a saved workflow, or open it from its library card. Only exposed parameters appear. To add a field, use the node editor's parameter view. Create uses temporary overrides. **Save & open Create** in the editor saves the workflow first.
+2. On a workflow that exposes steps, CFG and seed, compare `8,12,16` steps against `1,1.5` CFG at a fixed seed. This gives six jobs. The panel accepts at most 16 plans, not necessarily 16 output files. Uploads go to the configured server.
+3. Check the preview, including dependencies, actual values and warnings. Previewing does not enqueue anything and cannot guarantee GPU capacity or custom node execution. Confirm explicitly within five minutes. Recheck after changing inputs, workflow or server.
+4. If the reply is lost, recover the receipt or check the queue before retrying. Receipts are held in a bounded in-memory cache for up to ten minutes, not across restarts. A server-side timeout can still leave an unknown outcome. Do not blindly resubmit the batch.
+5. In **Assets → Details**, inspect supported ComfyUI PNG fields. Choose a saved workflow and review the matching values before filling in a new draft. Files, uploads, sensitive fields and unmatched bindings are not automatically restored. Choose **Compare** on A, then **Vs A** on B for a slider or side-by-side view with parameter differences. Images without metadata can still be compared visually.
+
+To try this without generating anything, stop after preview. Use **Save a copy** in the editor to keep a separate workflow without copying its skill pack.
 
 - **Sidebar and floating panel:** browse local content offline, reconnect automatically, and use the same library while chatting.
 - **API canvas:** search, drag, zoom, locate sources, undo and edit bound defaults. Live metadata provides model options and compatible sources for existing input links. This is not a full ComfyUI canvas: adding arbitrary nodes is unsupported and positions are not persisted. Save before reloading the window. Advanced JSON and parameter editors remain available. Explicit run parameters take precedence over defaults.

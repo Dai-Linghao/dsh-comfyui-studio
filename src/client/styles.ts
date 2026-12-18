@@ -2,6 +2,9 @@
  * dsh-comfyui stylesheet, injected once with plugin ownership. Colors come
  * from the host theme tokens (--dsw-alias-*), so the UI follows light/dark.
  */
+import { createStyles } from './create-tab.tsx'
+import { assetReviewStyles } from './asset-review.tsx'
+
 const CSS = `
 /* --- shared primitives --- */
 .dsc-card {
@@ -131,7 +134,8 @@ select.dsc-input option { background: var(--dsw-alias-bg-layer-1); color: var(--
 .dsc-panel-reset:hover { color: var(--dsw-alias-label-primary); }
 .dsc-panel-close { border: none; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; font-size: 14px; padding: 4px 8px; }
 .dsc-panel-close:hover { color: var(--dsw-alias-label-primary); }
-.dsc-tabs { display: flex; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsc-tabs { display: flex; overflow-x: auto; flex: none; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.dsc-tabs .dsc-tab { white-space: nowrap; min-width: max-content; }
 .dsc-tab {
   flex: 1; padding: 8px 4px; background: transparent; border: none;
   border-bottom: 2px solid transparent; color: var(--dsw-alias-label-secondary);
@@ -218,6 +222,11 @@ select.dsc-input option { background: var(--dsw-alias-bg-layer-1); color: var(--
 .dsc-asset-folder { flex: 1; min-width: 0; width: auto; }
 .dsc-asset-root { overflow-wrap: anywhere; margin-bottom: 8px; user-select: text; }
 .dsc-asset-pages { justify-content: space-between; margin-top: 10px; }
+.dsc-review-tools { display: flex; flex-wrap: wrap; border-top: 1px solid var(--dsw-alias-border-l1); margin-top: 4px; }
+.dsc-review-tools button { flex: 1; border: none; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; font-size: 12px; padding: 6px 3px; white-space: nowrap; }
+.dsc-review-tools button:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.dsc-compare-anchor { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 8px 0; background: var(--dsw-alias-bg-layer-2); border-radius: 8px; font-size: 12px; }
+.dsc-compare-anchor span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .dsc-asset-other { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
 .dsc-assets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .dsc-asset { position: relative; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; overflow: hidden; cursor: pointer; background: var(--dsw-alias-bg-layer-1); }
@@ -395,6 +404,8 @@ video.dsc-picker-player { max-height: 180px; }
 .dsc-lightbox-nav--prev { left: 0; justify-content: flex-start; padding-left: clamp(14px, 1.8vw, 36px); }
 .dsc-lightbox-nav--next { right: 0; justify-content: flex-end; padding-right: clamp(14px, 1.8vw, 36px); }
 .dsc-job-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsc-job-ref { display: flex; flex-wrap: wrap; gap: 2px 8px; font-variant-numeric: tabular-nums; font-size: 11px; user-select: text; }
+.dsc-job-ref strong { color: var(--dsw-alias-brand-primary); }
 .dsc-job-name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary); }
 .dsc-job-mid { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .dsc-job-mid-right { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
@@ -499,6 +510,8 @@ video.dsc-picker-player { max-height: 180px; }
   .dsc-ge-inspector { max-height: none; overflow: visible; }
   .dsc-editor-nav { gap: 3px; } .dsc-editor-nav button, .dsc-ge-controls button { padding: 5px 6px; }
 }
+${createStyles}
+${assetReviewStyles}
 `
 
 /** Inject the stylesheet once (idempotent), owned by this plugin for HMR. */

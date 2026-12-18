@@ -1,12 +1,15 @@
 /**
  * The ComfyUI panel (shell.overlay, id 'comfyui.panel'): a floating panel
- * with three tabs — workflow library management, generated asset preview,
+ * with four tabs — creation, workflow library management, generated asset preview,
  * and the live ComfyUI queue. Draggable by its header and resizable via the
  * corner handle; geometry persists in localStorage. Renders null while closed
  * (the overlay layer is click-through, so nothing blocks the app underneath).
  */
 import { Component, createElement as h, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { getJson, getList, postJson, postRaw } from './api.ts'
+import { recordMediaSize, uploadDedup } from './upload.ts'
+import { AssetReview } from './asset-review.tsx'
+import { CreateTab } from './create-tab.tsx'
 import { panelStore, usePanelOpen, usePanelTab } from './panel-store.ts'
 import { ComfyUIIcon } from './trigger.tsx'
 import { ConnectionBadge, ConnectionNotice, useConnection } from './connection.tsx'
@@ -536,120 +539,6 @@ function copyViaTextarea(text: string): boolean {
   return ok
 }
 
-/** Read a file's pixel size in the browser (image only) and report it to the
- * plugin so the workflow output size can default to the source image. Returns
- * the size text for display, or undefined when unreadable. */
-async function recordMediaSize(file: File, name: string): Promise<string | undefined> {
-  try {
-    const bitmap = await createImageBitmap(file)
-    const width = bitmap.width
-    const height = bitmap.height
-    bitmap.close()
-    await fetch('/comfyui/media-size', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, width, height }),
-    }).catch(() => undefined)
-    return `${width}×${height}`
-  } catch {
-    return undefined
-  }
-}
-
-/** SHA-256 hex digest (pure JS — crypto.subtle needs a secure context, which a
- * LAN http origin is not). Uses the standard padding/compression; the input is
- * any byte array. */
-function sha256Hex(data: Uint8Array): string {
-  const K = new Uint32Array([
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-  ])
-  const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19])
-  const len = data.length
-  const total = len + 1 + (((56 - ((len + 1) % 64)) + 64) % 64) + 8
-  const msg = new Uint8Array(total)
-  msg.set(data)
-  msg[len] = 0x80
-  const bitLenLo = (len * 8) >>> 0
-  const bitLenHi = Math.floor(len / 0x20000000)
-  const dv = new DataView(msg.buffer)
-  dv.setUint32(total - 8, bitLenHi)
-  dv.setUint32(total - 4, bitLenLo)
-  const w = new Uint32Array(64)
-  for (let offset = 0; offset < total; offset += 64) {
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(offset + i * 4)
-    for (let i = 16; i < 64; i++) {
-      const s0 = ((w[i - 15]! >>> 7) | (w[i - 15]! << 25)) ^ ((w[i - 15]! >>> 18) | (w[i - 15]! << 14)) ^ (w[i - 15]! >>> 3)
-      const s1 = ((w[i - 2]! >>> 17) | (w[i - 2]! << 15)) ^ ((w[i - 2]! >>> 19) | (w[i - 2]! << 13)) ^ (w[i - 2]! >>> 10)
-      w[i] = (w[i - 16]! + s0 + w[i - 7]! + s1) >>> 0
-    }
-    let a = H[0]!, b = H[1]!, c = H[2]!, d = H[3]!, e = H[4]!, f = H[5]!, g = H[6]!, h = H[7]!
-    for (let i = 0; i < 64; i++) {
-      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
-      const ch = (e & f) ^ (~e & g)
-      const temp1 = (h + S1 + ch + K[i]! + w[i]!) >>> 0
-      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
-      const maj = (a & b) ^ (a & c) ^ (b & c)
-      const temp2 = (S0 + maj) >>> 0
-      h = g; g = f; f = e; e = (d + temp1) >>> 0; d = c; c = b; b = a; a = (temp1 + temp2) >>> 0
-    }
-    H[0] = (H[0]! + a) >>> 0; H[1] = (H[1]! + b) >>> 0; H[2] = (H[2]! + c) >>> 0; H[3] = (H[3]! + d) >>> 0
-    H[4] = (H[4]! + e) >>> 0; H[5] = (H[5]! + f) >>> 0; H[6] = (H[6]! + g) >>> 0; H[7] = (H[7]! + h) >>> 0
-  }
-  let out = ''
-  for (let i = 0; i < 8; i++) out += H[i]!.toString(16).padStart(8, '0')
-  return out
-}
-
-/** `image.png` + hash → `image_3f9a2b1c0d.png`: keeps the name readable while
- * making it content-unique, so re-uploading the same file reuses the name. */
-function renameWithHash(original: string, hash: string): string {
-  const short = hash.slice(0, 10)
-  const dot = original.lastIndexOf('.')
-  const base = dot > 0 ? original.slice(0, dot) : original
-  const ext = dot > 0 ? original.slice(dot) : ''
-  return `${base}_${short}${ext}`
-}
-
-/** Upload a file with content-hash naming and dedup: same bytes → same file
- * name, and (for root uploads) the existing file is reused instead of creating
- * a duplicate. Returns the file name on the ComfyUI server. */
-async function uploadDedup(file: File, subfolder?: string): Promise<string> {
-  const hash = sha256Hex(new Uint8Array(await file.arrayBuffer()))
-  const dedup = subfolder === undefined || subfolder === ''
-  if (dedup) {
-    const lookup = await fetch('/comfyui/media-lookup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hash }),
-    }).then((response) => response.json() as Promise<{ ok?: boolean; found?: boolean; name?: string }>).catch(() => undefined)
-    if (lookup !== undefined && lookup.ok === true && lookup.found === true && typeof lookup.name === 'string') {
-      return lookup.name
-    }
-  }
-  const renamed = new File([file], renameWithHash(file.name, hash), { type: file.type })
-  const form = new FormData()
-  form.append('image', renamed)
-  if (!dedup) form.append('subfolder', subfolder)
-  const response = await fetch('/comfyui/upload', { method: 'POST', body: form })
-  const data = (await response.json()) as { ok?: boolean; name?: string; error?: string }
-  if (data.ok !== true || typeof data.name !== 'string') throw new Error(data.error ?? 'upload failed')
-  if (dedup) {
-    await fetch('/comfyui/media-hash', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hash, name: data.name }),
-    }).catch(() => undefined)
-  }
-  return data.name
-}
-
 /**
  * Parameter editor: lists the workflow's adjustable parameters (auto-detected
  * prompt/size/steps/seed) with editable name/label/default and a random
@@ -1119,6 +1008,24 @@ function formatBytes(bytes: number | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+// Keep only IDs and ordinal labels for recent experiments in this browser window.
+const runLabels = new Map<string, string>()
+function rememberRuns(rows: readonly { index: number; promptId?: string }[]) {
+  if (rows.length < 2) return
+  for (const row of rows) {
+    if (!row.promptId) continue
+    runLabels.set(row.promptId, `#${row.index}/${rows.length}`)
+    if (runLabels.size > 256) runLabels.delete(runLabels.keys().next().value!)
+  }
+}
+
+/** Keep a one-time handoff stable across parent renders but never reapply on a later visit. */
+function CreatePane({ t, online }: ComfyUIPanelProps & { online: boolean }) {
+  const [request] = useState(panelStore.getRequest)
+  useEffect(() => { if (request) panelStore.consumeRequest(request.token) }, [request])
+  return h(CreateTab, { t, online, request, onResults: rememberRuns, onQueue: () => panelStore.setTab('queue') })
+}
+
 /** The panel shell: header (drag handle), tabs, and the active tab body. */
 export function ComfyUIPanel({ t, onBack }: ComfyUIPanelProps & { onBack?: () => void }): ReturnType<typeof h> | null {
   const floating = usePanelOpen()
@@ -1259,15 +1166,17 @@ export function ComfyUIPanel({ t, onBack }: ComfyUIPanelProps & { onBack?: () =>
       ),
     ),
     h('div', { className: 'dsc-tabs' },
+      h(TabButton, { t, active: tab === 'create', label: t('tabCreate'), onClick: () => panelStore.setTab('create') }),
       h(TabButton, { t, active: tab === 'workflows', label: t('tabWorkflows'), onClick: () => panelStore.setTab('workflows') }),
       h(TabButton, { t, active: tab === 'assets', label: t('tabAssets'), onClick: () => panelStore.setTab('assets') }),
       h(TabButton, { t, active: tab === 'queue', label: t('tabQueue'), onClick: () => panelStore.setTab('queue') }),
     ),
-    h('div', { className: 'dsc-panel-body' },
+    h('div', { className: 'dsc-panel-body', key: tab },
       h(ConnectionNotice, { t, connection }),
       // Keyed by tab: switching tabs gives a crashed tab a fresh attempt.
       h(TabBoundary, { key: tab, t },
-        tab === 'workflows' ? h(WorkflowsTab, { t, online })
+        tab === 'create' ? h(CreatePane, { t, online })
+          : tab === 'workflows' ? h(WorkflowsTab, { t, online })
           : tab === 'assets' ? h(AssetsTab, { t, onPreview: openPreview })
             : online ? h(QueueTab, { t, onPreview: openPreview })
               : h('div', { className: 'dsc-meta' }, t(connection.state.status === 'checking' ? 'connChecking' : 'connQueue')),
@@ -1293,6 +1202,7 @@ export function ComfyUIPanel({ t, onBack }: ComfyUIPanelProps & { onBack?: () =>
 
 function TabButton(props: { t: ComfyUIPanelProps['t']; active: boolean; label: string; onClick: () => void }): ReturnType<typeof h> {
   return h('button', {
+    type: 'button', 'aria-pressed': props.active,
     className: props.active ? 'dsc-tab dsc-tab--active' : 'dsc-tab',
     onClick: props.onClick,
   }, props.label)
@@ -2417,27 +2327,12 @@ function WorkflowsTab({ t, online }: ComfyUIPanelProps & { online: boolean }): R
     await load()
   }
 
-  /** Save the draft, then immediately queue it with the saved parameters. */
-  const saveAndRun = async (): Promise<void> => {
+  /** A saved workflow is not a job. Even after saving, wait for an explicit run. */
+  const saveAndCreate = async (): Promise<void> => {
     const id = await persist()
     if (id === null) return
     editor.saved()
-    await load()
-    await run(id)
-  }
-
-  const run = async (id: string): Promise<void> => {
-    setBusy(true)
-    setError(null)
-    setNotice(null)
-    try {
-      const result = (await postJson('/comfyui/workflows/run', { id })) as { promptId: string }
-      setNotice(`${t('wfQueued')} ${shortId(result.promptId)}`)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(false)
-    }
+    panelStore.create(id)
   }
 
   /** Delete a workflow. A workflow carrying a skill pack asks first: the pack
@@ -2579,7 +2474,7 @@ function WorkflowsTab({ t, online }: ComfyUIPanelProps & { online: boolean }): R
         h('div', { className: 'dsc-row' },
           h('button', { className: 'dsc-btn dsc-btn--primary', onClick: () => void save() }, t('wfSave')),
           editing.id ? h('button', { className: 'dsc-btn', title: t('geCopyHelp'), onClick: () => void save(true) }, t('geCopy')) : null,
-          h('button', { className: 'dsc-btn', disabled: !online, onClick: () => void saveAndRun() }, t('wfSaveRun')))))
+          h('button', { className: 'dsc-btn', onClick: () => void saveAndCreate() }, t('saveAndCreate')))))
   }
   if (!list) return h('div', null, '…')
 
@@ -2657,8 +2552,8 @@ function WorkflowsTab({ t, online }: ComfyUIPanelProps & { online: boolean }): R
           workflow.description !== '' ? h('div', { className: 'dsc-wf-desc', title: workflow.description }, workflow.description) : null,
           h('div', { className: 'dsc-wf-updated' }, `${t('wfUpdated')} ${formatTs(workflow.updatedAt)}`),
           h('div', { className: 'dsc-wf-actions' },
-            h('button', { className: 'dsc-btn dsc-edit-action', disabled: busy, onClick: () => setEditing({ ...workflow, parameters: workflow.parameters ?? [], tags: workflow.tags ?? [] }) }, t('geEdit')),
-            h('button', { className: 'dsc-btn', disabled: busy || !online, title: online ? workflow.name : t('connHint'), onClick: () => void run(workflow.id) }, t('wfRun')),
+            h('button', { className: 'dsc-btn dsc-edit-action', disabled: busy, onClick: () => panelStore.create(workflow.id) }, t('createFromWorkflow')),
+            h('button', { className: 'dsc-btn', disabled: busy, onClick: () => setEditing({ ...workflow, parameters: workflow.parameters ?? [], tags: workflow.tags ?? [] }) }, t('geEdit')),
             h('button', { className: 'dsc-btn', disabled: busy, onClick: (event: { stopPropagation: () => void }) => { event.stopPropagation(); setSkillFor(workflow); setError(null) } }, t('skillButton')),
             h('button', { className: 'dsc-btn', disabled: busy, onClick: (event: { stopPropagation: () => void }) => { event.stopPropagation(); requestRemove(workflow) } }, t('wfDelete')),
           ),
@@ -3178,8 +3073,36 @@ function WorkflowView(props: { t: ComfyUIPanelProps['t']; file: string; graph: R
   )
 }
 
-/** Tab 2: real output files, scanned and folder-filtered by the server. */
+type ReviewImage = { relativePath: string; version: string; url: string }
+
+/** Real output files, scanned and folder-filtered by the server. */
 function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (images: string[], kinds: Array<'image' | 'video' | 'audio' | 'other'>, index: number) => void }): ReturnType<typeof h> {
+  const [review, setReview] = useState<ReviewImage[]>([])
+  const [anchor, setAnchor] = useState<ReviewImage | null>(null)
+  const opener = useRef<HTMLButtonElement | null>(null)
+  function closeReview() {
+    setReview([])
+    const button = opener.current
+    opener.current = null
+    if (button) requestAnimationFrame(() => {
+      if (!button.isConnected || button.disabled) return
+      button.focus({ preventScroll: true })
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+  }
+  function inspectAsset(asset: AssetEntry, compare: boolean, button: HTMLButtonElement) {
+    const file = asset.media[0]
+    if (!file || file.kind !== 'image') return
+    opener.current = button
+    const next = { relativePath: asset.relativePath, version: asset.version, url: file.url }
+    if (!compare) { setReview([next]); return }
+    if (!anchor || anchor.relativePath === next.relativePath) {
+      setAnchor(anchor ? null : next)
+      setReview([])
+      return
+    }
+    setReview([anchor, next])
+  }
   const [view, setView] = useState<AssetsView | null>(null)
   const [folders, setFolders] = useState<string[]>([])
   const [query, setQuery] = useState({ folder: '', page: 1 })
@@ -3228,6 +3151,8 @@ function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (im
     rootRef.current = root
     if (changed) {
       exitSelection()
+      setAnchor(null)
+      setReview([])
       setPendingDelete(null)
       setNotice(t('assetSelectionRootChanged'))
     }
@@ -3287,6 +3212,7 @@ function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (im
 
   const changeQuery = (folder: string, page: number): void => {
     invalidateManifest()
+    setReview([])
     setPendingBatch(null)
     ++requestId.current // Invalidate immediately, before the effect cleanup.
     setView(null)
@@ -3314,6 +3240,8 @@ function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (im
       }
       if (!mounted.current) return
       setPendingDelete(null)
+      if (anchor?.relativePath === asset.relativePath) setAnchor(null)
+      if (review.some(item => item.relativePath === asset.relativePath)) setReview([])
       setNotice(t(result.status === 'missing' ? 'assetDeleteMissing' : 'assetDeleteDone', { filename: asset.filename }))
       setLoading(true)
       setRevision((value) => value + 1)
@@ -3442,7 +3370,7 @@ function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (im
         className: 'dsc-btn', disabled: deleting || (!selectMode && (loading || view === null)),
         onClick: () => {
           if (modeRef.current) exitSelection()
-          else { modeRef.current = true; setSelectMode(true); setPendingDelete(null) }
+          else { modeRef.current = true; setSelectMode(true); setPendingDelete(null); setReview([]); setAnchor(null) }
         },
       }, t(selectMode ? 'assetSelectionExit' : 'assetSelectionEnter')),
     ),
@@ -3452,6 +3380,13 @@ function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (im
       h('div', { className: 'dsc-hint' }, t('assetSelectionImagesOnly')),
     ) : null,
     h('div', { className: 'dsc-hint' }, t('assetFolderHint')),
+    anchor ? h('div', { className: 'dsc-compare-anchor', role: 'status' },
+      h('span', { title: anchor.relativePath }, t('compareAnchor', { name: anchor.relativePath })),
+      h('button', { className: 'dsc-btn', type: 'button', onClick: () => { setAnchor(null); setReview([]) } }, t('compareClear')),
+    ) : null,
+    review.length ? h(AssetReview, {
+      items: review, onReuse: (id, values) => panelStore.create(id, values), onClose: closeReview,
+    }) : null,
     view?.outputDir !== undefined ? h('div', { className: 'dsc-meta dsc-asset-root', title: view.outputDir }, t('assetOutputDir', { path: view.outputDir })) : null,
     error !== null ? h(ErrorNote, { t, message: error }) : null,
     notice !== null ? h('div', { className: 'dsc-ok', role: 'status' }, notice) : null,
@@ -3470,6 +3405,8 @@ function AssetsTab({ t, onPreview }: { t: ComfyUIPanelProps['t']; onPreview: (im
     h('div', { className: 'dsc-assets-grid' }, assets.map((asset) => h(AssetThumb, {
       key: `${asset.relativePath}:${asset.version}`,
       asset, t, disabled: loading || deleting,
+      compareLabel: !anchor ? t('comparePin') : anchor.relativePath === asset.relativePath ? t('compareUnpin') : t('compareWith'),
+      onInspect: (compare: boolean, button: HTMLButtonElement) => inspectAsset(asset, compare, button),
       selectMode, selected: selected.has(asset.relativePath),
       onClick: () => { if (selectMode) toggleSelected(asset); else openAsset(asset) },
       onDelete: () => { setNotice(null); setPendingDelete(asset) },
@@ -3558,7 +3495,7 @@ function ConfirmDialog(props: {
   )
 }
 
-function AssetThumb(props: { asset: AssetEntry; t: ComfyUIPanelProps['t']; disabled: boolean; selectMode: boolean; selected: boolean; onClick: () => void; onDelete: () => void }): ReturnType<typeof h> {
+function AssetThumb(props: { asset: AssetEntry; t: ComfyUIPanelProps['t']; disabled: boolean; selectMode: boolean; selected: boolean; onClick: () => void; onDelete: () => void; compareLabel: string; onInspect: (compare: boolean, button: HTMLButtonElement) => void }): ReturnType<typeof h> {
   const first = props.asset.media[0]
   const [broken, setBroken] = useState(false)
   const selectable = props.selectMode && first?.kind === 'image'
@@ -3647,12 +3584,19 @@ function AssetThumb(props: { asset: AssetEntry; t: ComfyUIPanelProps['t']; disab
     props.asset.workflowName !== null && props.asset.workflowName !== ''
       ? h('div', { className: 'dsc-asset-meta dsc-asset-file', title: props.asset.workflowName }, props.asset.workflowName)
       : null,
+    first.kind === 'image' && !props.selectMode ? h('div', { className: 'dsc-review-tools' },
+      [false, true].map(compare => h('button', {
+        type: 'button', key: String(compare), disabled: props.disabled,
+        'aria-label': `${compare ? props.compareLabel : props.t('assetDetails')} · ${props.asset.filename}`,
+        onClick: (event: { stopPropagation(): void; currentTarget: HTMLButtonElement }) => { event.stopPropagation(); props.onInspect(compare, event.currentTarget) },
+      }, compare ? props.compareLabel : props.t('assetDetails'))),
+    ) : null,
     trash,
   )
 }
 
 /**
- * Tab 3: the task center — active tasks (pending / generating) shown as
+ * Task center — active tasks (pending / generating) shown as
  * cards with id, status and progress, plus history filtered by the
  * completed / failed / cancelled chips. Polled every 3 seconds.
  */
@@ -3818,6 +3762,8 @@ function JobRow(props: {
     : null
   const errMsg = job.executionError?.exception_message ?? job.executionError?.message
   const name = job.workflowName ?? job.workflowId
+  const ordinal = runLabels.get(job.id)
+  const created = job.createTime ? new Date(job.createTime < 1e11 ? job.createTime * 1000 : job.createTime) : null
   const preview = previewUrlOf(job)
   const close = (): void => setMenuOpen(false)
   const statusClass = job.status === 'failed' ? ' dsc-job-item--failed' : job.status === 'cancelled' ? ' dsc-job-item--cancelled' : ''
@@ -3836,6 +3782,10 @@ function JobRow(props: {
       h('div', { className: 'dsc-job-name', title: name ?? undefined },
         name !== null && name !== undefined && name !== '' ? name : '—',
       ),
+      h('div', { className: 'dsc-meta dsc-job-ref', title: job.id },
+        ordinal ? h('strong', null, ordinal) : null,
+        h('span', null, shortId(job.id)),
+        created && !Number.isNaN(created.getTime()) ? h('time', { dateTime: created.toISOString() }, created.toLocaleString()) : null),
       h('div', { className: 'dsc-job-mid' },
         running && job.progress !== null && job.progress !== undefined
           ? h('div', { className: 'dsc-progress' },

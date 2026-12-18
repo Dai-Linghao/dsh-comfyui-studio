@@ -1,4 +1,4 @@
 # Preserve the upstream settings row for migration. Never enable both bundles.
 - insert:
     - id: comfyui
-      name: 'dsh-comfyui-studio'
+      name: '@dai-linghao/dsh-comfyui-studio'

@@ -7,14 +7,17 @@ import { useSyncExternalStore } from 'react'
 
 const listeners = new Set<() => void>()
 let open = false
-let tab: PanelTab = 'workflows'
+let tab: PanelTab = 'create'
+let requestId = 0
+type CreateRequest = { id: string; values?: Record<string, string | number | boolean>; token: number }
+let pendingCreate: CreateRequest | undefined
 let assetFilter = ''
 
 function emit(): void {
   for (const listener of listeners) listener()
 }
 
-export type PanelTab = 'workflows' | 'assets' | 'queue'
+export type PanelTab = 'create' | 'workflows' | 'assets' | 'queue'
 
 export const panelStore = {
   isOpen: () => open,
@@ -35,6 +38,15 @@ export const panelStore = {
     }
   },
   getTab: () => tab,
+  create(id: string, values?: CreateRequest['values']) {
+    pendingCreate = { id, values, token: ++requestId }
+    tab = 'create'
+    emit()
+  },
+  getRequest: () => pendingCreate,
+  consumeRequest(token: number) {
+    if (pendingCreate?.token === token) pendingCreate = undefined
+  },
   setTab: (next: PanelTab) => {
     if (tab !== next) {
       tab = next

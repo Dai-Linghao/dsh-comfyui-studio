@@ -26,7 +26,7 @@ import { mountComfyUIRoutes } from './routes.js'
 import { mountComfyUIProxy } from './proxy.js'
 import { createHostHint, detectLanOrigin } from './host-hint.js'
 
-export const name = 'dsh-comfyui-studio'
+export const name = '@dai-linghao/dsh-comfyui-studio'
 export { Config }
 
 /**
@@ -207,7 +207,10 @@ export async function apply(ctx: Context, entryConfig: Partial<Record<keyof Conf
       }
     },
     queue: async (workflow, meta) => {
-      const client = runtime.createClient(await resolveApiKey(ctx, resolved.apiKeyEnv))
+      const { baseUrl, apiKeyEnv } = resolved
+      const key = await resolveApiKey(ctx, apiKeyEnv)
+      if (baseUrl !== resolved.baseUrl || apiKeyEnv !== resolved.apiKeyEnv) throw new Error('Server changed; check the plan again')
+      const client = runtime.createClient(key)
       // Heals library entries saved with the pre-0.5.2 wrapped DynamicCombo shape (Issue #10).
       let prompt = flattenDynamicCombos(workflow as unknown as Workflow)
       if (meta.parameters !== undefined && meta.parameters.length > 0) {
